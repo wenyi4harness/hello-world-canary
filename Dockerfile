@@ -1,4 +1,4 @@
-FROM eclipse-temurin:11-jre-jammy
+FROM eclipse-temurin:25-jre-jammy
 WORKDIR /app
 COPY target/hello-world-canary.jar app.jar
 USER 10001
