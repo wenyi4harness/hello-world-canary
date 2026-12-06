@@ -1,5 +1,7 @@
 package com.example.hello;
 
+import com.newrelic.api.agent.NewRelic;
+import com.newrelic.api.agent.Trace;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.BufferedReader;
@@ -43,7 +45,15 @@ public final class App {
         System.out.println("hello-world-canary " + version() + " listening on port " + port);
     }
 
+    /**
+     * dispatcher = true makes each request a New Relic web transaction (the JDK HttpServer is
+     * not auto-instrumented). Without the agent attached, these calls are no-ops.
+     */
+    @Trace(dispatcher = true)
     private static void handle(HttpExchange exchange) throws IOException {
+        NewRelic.setTransactionName("Web", "/hello");
+        NewRelic.addCustomParameter("deployId", deployId());
+        NewRelic.addCustomParameter("appVersion", version());
         String name = queryParam(exchange.getRequestURI().getRawQuery(), "name");
         if (name == null) {
             name = envOr("HELLO_USER", "friend");
@@ -53,6 +63,9 @@ public final class App {
         String body = fail
                 ? "<!doctype html><h1>500: simulated bad release</h1><p>Version " + Page.escape(version()) + "</p>"
                 : Page.render(name, version(), hostName(), deployId());
+        if (fail) {
+            NewRelic.noticeError("HTTP 500: simulated bad release " + version());
+        }
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
         exchange.getResponseHeaders().set("X-App-Version", version());

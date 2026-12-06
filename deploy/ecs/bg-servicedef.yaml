@@ -1,0 +1,21 @@
+# ECS Blue Green demo service definition. Harness fills <+targetGroupArn> with the
+# stage listener's target group, then swaps it onto :80 after verification.
+launchType: FARGATE
+serviceName: <+serviceVariables.serviceName>
+desiredCount: <+serviceVariables.desiredCount>
+networkConfiguration:
+  awsvpcConfiguration:
+    securityGroups:
+    - sg-095cbd6cfb175ee9f
+    subnets:
+    - subnet-7db33072
+    - subnet-e7bc4480
+    - subnet-35b30f7f
+    assignPublicIp: ENABLED
+deploymentConfiguration:
+  maximumPercent: 200
+  minimumHealthyPercent: 100
+loadBalancers:
+- targetGroupArn: <+targetGroupArn>
+  containerName: pearson
+  containerPort: 80

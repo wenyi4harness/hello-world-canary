@@ -1,0 +1,41 @@
+# ECS Blue Green demo task definition (service "pearson_ecs_bluegreen").
+# New Relic: the agent starts only when NEW_RELIC_LICENSE_KEY is set (see Dockerfile).
+family: <+serviceVariables.family>
+requiresCompatibilities:
+- FARGATE
+networkMode: awsvpc
+cpu: '<+serviceVariables.cpu>'
+memory: '<+serviceVariables.memory>'
+executionRoleArn: arn:aws:iam::759984737373:role/pearson-ecs-task-execution
+containerDefinitions:
+- name: pearson
+  image: <+artifact.image>
+  essential: true
+  portMappings:
+  - containerPort: 80
+    protocol: tcp
+  environment:
+  - name: DEPLOY_STRATEGY
+    value: blue-green
+  - name: IMAGE_TAG
+    value: <+artifact.tag>
+  - name: DEPLOY_ID
+    value: "<+pipeline.sequenceId>-<+pipeline.executionId>"
+  - name: FAULT_RATE
+    value: "<+pipeline.variables.fault_rate>"
+  - name: HELLO_USER
+    value: "Pearson"
+  - name: NEW_RELIC_APP_NAME
+    value: pearson-ecs-bg
+  - name: NEW_RELIC_LICENSE_KEY
+    value: "<+secrets.getValue(\"account.newrelic_license_key\")>"
+  - name: NEW_RELIC_LOG
+    value: stdout
+  - name: NEW_RELIC_LABELS
+    value: "deployId:<+pipeline.sequenceId>-<+pipeline.executionId>;version:<+artifact.tag>"
+  logConfiguration:
+    logDriver: awslogs
+    options:
+      awslogs-group: /ecs/pearson
+      awslogs-region: us-east-1
+      awslogs-stream-prefix: bg
