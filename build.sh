@@ -19,4 +19,4 @@ chmod +x ./mvnw
 ./mvnw -B -ntp -Drevision="${APP_VERSION}" clean verify
 
 echo "--- Running the app ---"
-HELLO_USER="${HELLO_USER:-${USER:-$(id -un)}}" java -jar target/hello-world-canary.jar
+RUN_ONCE=true HELLO_USER="${HELLO_USER:-${USER:-$(id -un)}}" java -jar target/hello-world-canary.jar

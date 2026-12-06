@@ -28,4 +28,18 @@ class GreeterTest {
     void argumentWinsOverEnvironment() {
         assertEquals("Ada", App.resolveUser(new String[] {"Ada"}));
     }
+
+    @Test
+    void pageShowsVersionAndThanks() {
+        String html = App.page("Hello, Ada!", "1.2.3", "task-1");
+        assertTrue(html.contains("Version 1.2.3"));
+        assertTrue(html.contains("Thank you for making a difference."));
+        assertTrue(html.contains("task-1"));
+    }
+
+    @Test
+    void readsNameFromQuery() {
+        assertEquals("Ada", App.queryParam("x=1&name=Ada", "name"));
+        assertEquals(null, App.queryParam(null, "name"));
+    }
 }
