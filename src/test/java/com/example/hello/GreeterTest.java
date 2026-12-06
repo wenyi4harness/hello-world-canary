@@ -38,6 +38,15 @@ class GreeterTest {
     }
 
     @Test
+    void faultSwitchNeverFailsHealthChecksAndRespectsRate() {
+        assertEquals(false, App.shouldFail(0, "curl/8", 0.0));
+        assertEquals(true, App.shouldFail(100, "curl/8", 0.99));
+        assertEquals(false, App.shouldFail(100, "ELB-HealthChecker/2.0", 0.0));
+        assertEquals(true, App.shouldFail(50, "curl/8", 0.10));
+        assertEquals(false, App.shouldFail(50, "curl/8", 0.90));
+    }
+
+    @Test
     void readsNameFromQuery() {
         assertEquals("Ada", App.queryParam("x=1&name=Ada", "name"));
         assertEquals(null, App.queryParam(null, "name"));

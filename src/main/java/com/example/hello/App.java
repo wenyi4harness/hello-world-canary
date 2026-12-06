@@ -48,11 +48,16 @@ public final class App {
         if (name == null) {
             name = envOr("HELLO_USER", "friend");
         }
-        String body = page(Greeter.hello(name), version(), hostName());
+        String userAgent = exchange.getRequestHeaders().getFirst("User-Agent");
+        boolean fail = shouldFail(faultRate(), userAgent, Math.random());
+        String body = fail
+                ? "<!doctype html><h1>500: simulated bad release</h1><p>Version " + escape(version()) + "</p>"
+                : page(Greeter.hello(name), version(), hostName());
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
         exchange.getResponseHeaders().set("X-App-Version", version());
-        exchange.sendResponseHeaders(200, bytes.length);
+        exchange.getResponseHeaders().set("X-Deploy-Id", deployId());
+        exchange.sendResponseHeaders(fail ? 500 : 200, bytes.length);
         try (OutputStream out = exchange.getResponseBody()) {
             out.write(bytes);
         }
@@ -66,7 +71,33 @@ public final class App {
                 + "<p>" + escape(Greeter.THANK_YOU) + "</p>"
                 + "<p class=\"v\">Version " + escape(version) + "</p>"
                 + "<p>Served by task: " + escape(host) + "</p>"
+                + "<p>Deployment: " + escape(deployId()) + "</p>"
                 + "</body></html>";
+    }
+
+    /**
+     * Demo "bad release" switch. FAULT_RATE (0-100, set by the pipeline in the ECS task
+     * definition) is the percentage of requests answered with HTTP 500. Load balancer
+     * health checks are never failed, so the task stays registered and the failure shows
+     * up the way a real bug would: as errors on user traffic.
+     */
+    static int faultRate() {
+        try {
+            int rate = Integer.parseInt(envOr("FAULT_RATE", "0").trim());
+            return Math.max(0, Math.min(100, rate));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    static boolean shouldFail(int rate, String userAgent, double random) {
+        if (rate <= 0) {
+            return false;
+        }
+        if (userAgent != null && userAgent.startsWith("ELB-HealthChecker")) {
+            return false;
+        }
+        return random * 100 < rate;
     }
 
     static String resolveUser(String[] args) {
@@ -78,6 +109,11 @@ public final class App {
             return fromEnv;
         }
         return System.getProperty("user.name");
+    }
+
+    /** Unique per pipeline run (set by the pipeline), so a re-deploy of the same code is still identifiable. */
+    static String deployId() {
+        return envOr("DEPLOY_ID", "local");
     }
 
     static String version() {
