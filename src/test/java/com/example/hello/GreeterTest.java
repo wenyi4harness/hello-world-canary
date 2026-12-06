@@ -30,11 +30,20 @@ class GreeterTest {
     }
 
     @Test
-    void pageShowsVersionAndThanks() {
-        String html = App.page("Hello, Ada!", "1.2.3", "task-1");
-        assertTrue(html.contains("Version 1.2.3"));
-        assertTrue(html.contains("Thank you for making a difference."));
+    void pageShowsNameVersionAndMessage() {
+        String html = App.page("Ada", "1.2.3", "task-1");
+        assertTrue(html.contains("Hello, <span class=\"name\">Ada</span>!"));
+        assertTrue(html.contains(">1.2.3<"));
         assertTrue(html.contains("task-1"));
+        assertTrue(html.contains("18 Million Students. Endless Possibilities. One Shared Future."));
+        assertTrue(html.contains("Your trusted partner. Making things happen."));
+    }
+
+    @Test
+    void pageEscapesTheName() {
+        String html = App.page("<script>x</script>", "1", "t");
+        assertTrue(html.contains("&lt;script&gt;"));
+        assertTrue(!html.contains("<script>x"));
     }
 
     @Test

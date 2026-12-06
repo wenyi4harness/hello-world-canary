@@ -52,7 +52,7 @@ public final class App {
         boolean fail = shouldFail(faultRate(), userAgent, Math.random());
         String body = fail
                 ? "<!doctype html><h1>500: simulated bad release</h1><p>Version " + escape(version()) + "</p>"
-                : page(Greeter.hello(name), version(), hostName());
+                : page(name, version(), hostName());
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
         exchange.getResponseHeaders().set("X-App-Version", version());
@@ -63,16 +63,30 @@ public final class App {
         }
     }
 
-    static String page(String greeting, String version, String host) {
-        return "<!doctype html><html><head><meta charset=\"utf-8\"><title>hello-world-canary</title>"
-                + "<style>body{font-family:sans-serif;max-width:640px;margin:60px auto;padding:0 16px}"
-                + ".v{font-size:2.5em;font-weight:bold}</style></head><body>"
-                + "<h1>" + escape(greeting) + "</h1>"
-                + "<p>" + escape(Greeter.THANK_YOU) + "</p>"
-                + "<p class=\"v\">Version " + escape(version) + "</p>"
-                + "<p>Served by task: " + escape(host) + "</p>"
-                + "<p>Deployment: " + escape(deployId()) + "</p>"
-                + "</body></html>";
+    private static String template;
+
+    /** Renders src/main/resources/index.html. Edit that file to change the page copy or design. */
+    static String page(String name, String version, String host) {
+        if (template == null) {
+            template = readResource("/index.html");
+        }
+        String n = (name == null || name.isBlank()) ? "friend" : name.trim();
+        return template
+                .replace("{{NAME}}", escape(n))
+                .replace("{{VERSION}}", escape(version))
+                .replace("{{HOST}}", escape(host))
+                .replace("{{DEPLOY}}", escape(deployId()));
+    }
+
+    private static String readResource(String path) {
+        try (InputStream in = App.class.getResourceAsStream(path)) {
+            if (in == null) {
+                return "<h1>Hello, {{NAME}}!</h1><p>Version {{VERSION}}</p>";
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            return "<h1>Hello, {{NAME}}!</h1><p>Version {{VERSION}}</p>";
+        }
     }
 
     /**
