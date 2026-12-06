@@ -4,7 +4,7 @@ package com.example.hello;
 public final class Greeter {
 
     public static final String THANK_YOU =
-            "Behind every student success story, there's one team making it possible. "
+            "Behind every student success story, there's one great team making it possible. "
                     + "Thank you for making a difference.";
 
     private Greeter() {
