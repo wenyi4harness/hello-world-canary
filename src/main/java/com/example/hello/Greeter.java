@@ -1,17 +1,17 @@
 package com.example.hello;
 
+/** Builds the greeting lines. Kept separate from App so it is easy to unit test. */
 public final class Greeter {
+
     public static final String THANK_YOU =
-            "Behind every student success story is a teacher who cares. "
+            "Behind every student success story, there's one team making it possible. "
                     + "Thank you for making a difference.";
 
     private Greeter() {
     }
 
-    public static String hello(String name) {
-        if (name == null || name.isBlank()) {
-            return "Hello, friend!";
-        }
-        return "Hello, " + name.trim() + "!";
+    public static String hello(String username) {
+        String name = (username == null || username.isBlank()) ? "friend" : username.trim();
+        return "Hello, " + name + "!";
     }
 }

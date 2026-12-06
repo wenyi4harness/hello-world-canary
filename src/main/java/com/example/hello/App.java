@@ -49,10 +49,10 @@ public final class App {
             name = envOr("HELLO_USER", "friend");
         }
         String userAgent = exchange.getRequestHeaders().getFirst("User-Agent");
-        boolean fail = shouldFail(faultRate(), userAgent, Math.random());
+        boolean fail = FaultSwitch.shouldFail(FaultSwitch.rate(), userAgent, Math.random());
         String body = fail
-                ? "<!doctype html><h1>500: simulated bad release</h1><p>Version " + escape(version()) + "</p>"
-                : page(name, version(), hostName());
+                ? "<!doctype html><h1>500: simulated bad release</h1><p>Version " + Page.escape(version()) + "</p>"
+                : Page.render(name, version(), hostName(), deployId());
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
         exchange.getResponseHeaders().set("X-App-Version", version());
@@ -61,57 +61,6 @@ public final class App {
         try (OutputStream out = exchange.getResponseBody()) {
             out.write(bytes);
         }
-    }
-
-    private static String template;
-
-    /** Renders src/main/resources/index.html. Edit that file to change the page copy or design. */
-    static String page(String name, String version, String host) {
-        if (template == null) {
-            template = readResource("/index.html");
-        }
-        String n = (name == null || name.isBlank()) ? "friend" : name.trim();
-        return template
-                .replace("{{NAME}}", escape(n))
-                .replace("{{VERSION}}", escape(version))
-                .replace("{{HOST}}", escape(host))
-                .replace("{{DEPLOY}}", escape(deployId()));
-    }
-
-    private static String readResource(String path) {
-        try (InputStream in = App.class.getResourceAsStream(path)) {
-            if (in == null) {
-                return "<h1>Hello, {{NAME}}!</h1><p>Version {{VERSION}}</p>";
-            }
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            return "<h1>Hello, {{NAME}}!</h1><p>Version {{VERSION}}</p>";
-        }
-    }
-
-    /**
-     * Demo "bad release" switch. FAULT_RATE (0-100, set by the pipeline in the ECS task
-     * definition) is the percentage of requests answered with HTTP 500. Load balancer
-     * health checks are never failed, so the task stays registered and the failure shows
-     * up the way a real bug would: as errors on user traffic.
-     */
-    static int faultRate() {
-        try {
-            int rate = Integer.parseInt(envOr("FAULT_RATE", "0").trim());
-            return Math.max(0, Math.min(100, rate));
-        } catch (NumberFormatException e) {
-            return 0;
-        }
-    }
-
-    static boolean shouldFail(int rate, String userAgent, double random) {
-        if (rate <= 0) {
-            return false;
-        }
-        if (userAgent != null && userAgent.startsWith("ELB-HealthChecker")) {
-            return false;
-        }
-        return random * 100 < rate;
     }
 
     static String resolveUser(String[] args) {
@@ -149,11 +98,7 @@ public final class App {
         return null;
     }
 
-    static String escape(String s) {
-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
-    }
-
-    private static String envOr(String key, String fallback) {
+    static String envOr(String key, String fallback) {
         String v = System.getenv(key);
         return (v == null || v.isBlank()) ? fallback : v;
     }
