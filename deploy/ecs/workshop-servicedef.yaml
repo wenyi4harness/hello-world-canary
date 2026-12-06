@@ -1,0 +1,21 @@
+# Workshop ECS service definition: one ECS service per student slot (ws-<slot>),
+# registered in that slot's target group (ws-<slot>) on pearson-alb :83 /s<slot>/.
+launchType: FARGATE
+serviceName: <+serviceVariables.serviceName>
+desiredCount: <+serviceVariables.desiredCount>
+networkConfiguration:
+  awsvpcConfiguration:
+    securityGroups:
+    - sg-095cbd6cfb175ee9f
+    subnets:
+    - subnet-7db33072
+    - subnet-e7bc4480
+    - subnet-35b30f7f
+    assignPublicIp: ENABLED
+deploymentConfiguration:
+  maximumPercent: 200
+  minimumHealthyPercent: 100
+loadBalancers:
+- targetGroupArn: <+serviceVariables.targetGroupArn>
+  containerName: pearson
+  containerPort: 80

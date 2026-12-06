@@ -1,0 +1,33 @@
+# Workshop ECS task definition: one family per student slot (ws-<slot>).
+# Used by the account-level service "workshop_app". Values in <+...> are filled in by Harness.
+family: <+serviceVariables.family>
+requiresCompatibilities:
+- FARGATE
+networkMode: awsvpc
+cpu: '<+serviceVariables.cpu>'
+memory: '<+serviceVariables.memory>'
+executionRoleArn: arn:aws:iam::759984737373:role/pearson-ecs-task-execution
+containerDefinitions:
+- name: pearson
+  image: <+artifact.image>
+  essential: true
+  portMappings:
+  - containerPort: 80
+    protocol: tcp
+  environment:
+  - name: DEPLOY_STRATEGY
+    value: canary
+  - name: IMAGE_TAG
+    value: <+artifact.tag>
+  - name: DEPLOY_ID
+    value: "<+pipeline.sequenceId>-<+pipeline.executionId>"
+  - name: FAULT_RATE
+    value: "<+pipeline.variables.fault_rate>"
+  - name: HELLO_USER
+    value: "student <+pipeline.variables.slot>"
+  logConfiguration:
+    logDriver: awslogs
+    options:
+      awslogs-group: /ecs/pearson
+      awslogs-region: us-east-1
+      awslogs-stream-prefix: ws-<+pipeline.variables.slot>
