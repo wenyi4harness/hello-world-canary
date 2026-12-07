@@ -1,5 +1,6 @@
 # ECS Blue Green demo task definition (service "pearson_ecs_bluegreen").
 # New Relic: the agent starts only when NEW_RELIC_LICENSE_KEY is set (see Dockerfile).
+# The key comes from AWS Secrets Manager (secrets: below), not from Harness.
 family: <+serviceVariables.family>
 requiresCompatibilities:
 - FARGATE
@@ -27,12 +28,15 @@ containerDefinitions:
     value: "Pearson"
   - name: NEW_RELIC_APP_NAME
     value: pearson-ecs-bg
-  - name: NEW_RELIC_LICENSE_KEY
-    value: "<+secrets.getValue(\"account.newrelic_license_key\")>"
   - name: NEW_RELIC_LOG
     value: stdout
   - name: NEW_RELIC_LABELS
     value: "deployId:<+pipeline.sequenceId>-<+pipeline.executionId>;version:<+artifact.tag>"
+  # The license key never passes through Harness: ECS reads it from AWS Secrets Manager
+  # when the container starts (the execution role has secretsmanager:GetSecretValue on it).
+  secrets:
+  - name: NEW_RELIC_LICENSE_KEY
+    valueFrom: arn:aws:secretsmanager:us-east-1:759984737373:secret:pearson/newrelic-license-key-1G4vbm
   logConfiguration:
     logDriver: awslogs
     options:
