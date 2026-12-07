@@ -10,6 +10,7 @@
   <version>${revision}</version>
   <packaging>jar</packaging>
   <name>hello-world-canary</name>
+  <!-- cold-build-demo: changes the pom.xml hash so Cache Intelligence starts cold -->
 
   <properties>
     <revision>1.0.0</revision>
