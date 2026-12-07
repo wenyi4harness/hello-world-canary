@@ -51,6 +51,7 @@ public final class App {
      */
     @Trace(dispatcher = true)
     private static void handle(HttpExchange exchange) throws IOException {
+        NrWeb.start(exchange);
         NewRelic.setTransactionName("Web", "/hello");
         NewRelic.addCustomParameter("deployId", deployId());
         NewRelic.addCustomParameter("appVersion", version());
@@ -70,6 +71,7 @@ public final class App {
         exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
         exchange.getResponseHeaders().set("X-App-Version", version());
         exchange.getResponseHeaders().set("X-Deploy-Id", deployId());
+        NrWeb.finish(fail ? 500 : 200);
         exchange.sendResponseHeaders(fail ? 500 : 200, bytes.length);
         try (OutputStream out = exchange.getResponseBody()) {
             out.write(bytes);
